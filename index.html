@@ -8,22 +8,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;
-  --bg:#ffffff;--panel:#f3f4f6;--ink:#14161a;--mute:#5b6270;--line:#14161a;--thin:#c9ced6;
-  --cell:#ffffff;--peer:#eef1f6;--same:#ffd9cf;--sel:#ffb8a6;--given:#14161a;--mine:#2f6bff;
-  --acc:#ff5a36;--bad:#e5243b;--ok:#12a150;--a:#ff5a36;--b:#2f6bff;--shadow:0 10px 30px rgba(20,22,26,.08)}
+  --bg:#ffffff;--panel:#e8ebf0;--ink:#0b0c0f;--mute:#363c48;--line:#0b0c0f;--thin:#8a93a3;
+  --cell:#ffffff;--peer:#dbe2ee;--same:#ffc1ae;--sel:#ff9677;--given:#0b0c0f;--mine:#1d4fd8;
+  --acc:#d93b14;--onacc:#ffffff;--bad:#c8102e;--ok:#0f8a43;--a:#d93b14;--b:#1d4fd8;--shadow:0 10px 30px rgba(0,0,0,.15)}
 :root[data-theme=dark]{color-scheme:dark;
-  --bg:#0f1115;--panel:#181b22;--ink:#eef0f4;--mute:#9aa3b2;--line:#eef0f4;--thin:#323846;
-  --cell:#15181e;--peer:#1d2230;--same:#4a2a22;--sel:#7a3626;--given:#eef0f4;--mine:#7ea2ff;
-  --acc:#ff6b4a;--bad:#ff4d63;--ok:#38d17a;--a:#ff6b4a;--b:#5b8cff;--shadow:0 10px 30px rgba(0,0,0,.4)}
+  --bg:#08090c;--panel:#1d212b;--ink:#ffffff;--mute:#c8ceda;--line:#ffffff;--thin:#5a6378;
+  --cell:#11141a;--peer:#262f45;--same:#743420;--sel:#b8492b;--given:#ffffff;--mine:#a8c1ff;
+  --acc:#ff7a5c;--onacc:#08090c;--bad:#ff6b7f;--ok:#4ade80;--a:#ff7a5c;--b:#7fa6ff;--shadow:0 10px 30px rgba(0,0,0,.6)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,h3,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
 h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0}
 h2{font-size:24px;margin:0 0 12px}
-button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--panel)}
+button{font:inherit;color:inherit;cursor:pointer;border:2px solid var(--thin);border-radius:10px;min-height:44px;padding:0 16px;background:var(--panel)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button:disabled{opacity:.4;cursor:default}
-.primary{background:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.3;cursor:default}
+.primary{background:var(--acc);color:var(--onacc);font-weight:700;border-color:var(--acc)}
 input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--thin);background:var(--cell);color:var(--ink);width:100%}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(16px,4vw,32px);border-bottom:2px solid var(--line)}
 header .logo{display:flex;align-items:center;gap:12px}
@@ -35,7 +35,7 @@ main{max-width:1240px;margin:0 auto;padding:24px clamp(16px,4vw,32px)}
 .card{background:var(--panel);border-radius:16px;padding:20px}
 label{display:block;font-weight:600;margin:0 0 6px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 /* Menü */
 #menu{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center}
@@ -68,6 +68,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .c:nth-child(9n+3),.c:nth-child(9n+6){margin-right:2px}
 .c:nth-child(n+19):nth-child(-n+27),.c:nth-child(n+46):nth-child(-n+54){margin-bottom:2px}
 .c.g{color:var(--given);font-weight:700}
+.c.sel{box-shadow:inset 0 0 0 3px var(--acc)}
 .c.m{color:var(--mine)}
 .c.peer{background:var(--peer)}
 .c.same{background:var(--same)}
@@ -86,7 +87,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .pad button{padding:0;font-family:"Space Grotesk",sans-serif;font-size:24px;font-weight:700;min-height:54px;display:grid;place-items:center;line-height:1}
 .pad small{font-size:11px;font-weight:400;color:var(--mute);font-family:Inter,sans-serif}
 .tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-#notesBtn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#notesBtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .prog{display:grid;gap:12px}
 .pr .head{display:flex;justify-content:space-between;gap:8px;font-weight:600}
 .pr .bar{height:14px;background:var(--bg);border-radius:7px;overflow:hidden;margin:6px 0 2px;border:1px solid var(--thin)}
@@ -207,7 +208,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
         <button id="notesBtn" aria-pressed="false">✎ Notizen (N)</button>
         <button id="eraseBtn">Notizen löschen</button>
       </div>
-      <p class="hint">Tastatur: 1–9 setzen, Pfeiltasten bewegen, N für Notizen, Entf löscht Notizen. Falsche Zahlen zählen als Fehler – wer zu viele macht, ist raus.</p>
+      <p class="hint">Tastatur: 1–9 setzen, Pfeiltasten bewegen, N für Notizen, Entf löscht Notizen. Falsche Zahlen werden nicht gesetzt und als Fehler gezählt.</p>
     </div>
     <div class="side">
       <div class="card">
@@ -248,7 +249,10 @@ const store = {get(k){try{return localStorage.getItem(k)}catch{return null}}, se
 const root = document.documentElement;
 function setTheme(t){ root.dataset.theme = t; $('themeBtn').textContent = t === 'dark' ? '☀ Hell' : '☾ Dunkel'; store.set('sdk-theme', t); }
 setTheme(store.get('sdk-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-$('themeBtn').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+$('themeBtn').onclick = () => {
+  setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+  if (G) { renderBoard(); renderProg(); } else if (!$('lobby').classList.contains('hidden')) renderLobby();
+};
 
 /* ---------- Sudoku-Generator ---------- */
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -293,9 +297,12 @@ function generate(diff){
 /* ---------- Netzwerk (PeerJS / WebRTC) ---------- */
 const PREFIX = 'sudoku-duell-p2p-v1-';
 const MAX_PLAYERS = 8;
-const maxMistakes = () => S.mode === 'coop' ? 5 : 3;
 const TEAM_COLORS = { A: 'var(--a)', B: 'var(--b)' };
-const PALETTE = ['#ff5a36', '#2f6bff', '#12a150', '#b84dff', '#e0a100', '#00a3b4', '#ff3d8b', '#7c8596'];
+const PALETTES = {
+  light: ['#d93b14', '#1d4fd8', '#0f8a43', '#8a2be2', '#a86f00', '#007a8a', '#c81d66', '#4b5363'],
+  dark: ['#ff7a5c', '#7fa6ff', '#4ade80', '#c99bff', '#ffc94d', '#3ddbe8', '#ff7ab0', '#b8c0ce']
+};
+const pal = () => PALETTES[root.dataset.theme === 'dark' ? 'dark' : 'light'];
 let peer = null, isHost = false, myId = null, hostConn = null, code = '';
 const conns = new Map();               // nur Host: peerId -> Verbindung
 let S = { mode: 'duel', diff: 'medium', players: [] }; // Lobby-Zustand (vom Host)
@@ -303,7 +310,7 @@ let H = null;                          // nur Host: Lösung & Bretter
 let G = null;                          // lokale Spielansicht
 
 const keyOf = p => S.mode === 'duel' ? p.id : S.mode === 'coop' ? 'all' : p.team;
-const colorOf = id => { const i = S.players.findIndex(p => p.id === id); return PALETTE[(i < 0 ? 7 : i) % PALETTE.length]; };
+const colorOf = id => { const i = S.players.findIndex(p => p.id === id); return pal()[(i < 0 ? 7 : i) % pal().length]; };
 const nameOf = () => ($('name').value.trim() || 'Spieler').slice(0, 16);
 $('name').value = store.get('sdk-name') || '';
 $('name').oninput = () => store.set('sdk-name', $('name').value);
@@ -390,7 +397,7 @@ function teamsInfo(){
     return {
       key: k,
       label: S.mode === 'team' ? 'Team ' + k : S.mode === 'coop' ? 'Alle zusammen' : H.names[k],
-      color: S.mode === 'team' ? TEAM_COLORS[k] : S.mode === 'coop' ? 'var(--acc)' : PALETTE[ix % PALETTE.length],
+      color: S.mode === 'team' ? TEAM_COLORS[k] : S.mode === 'coop' ? 'var(--acc)' : pal()[ix % pal().length],
       members: mem.map(p => p.name),
       pct: Math.round(f / H.empty * 100),
       mistakes: H.mistakes[k],
@@ -453,7 +460,6 @@ function hostHandle(from, m){
         H.mistakes[k]++;
         sendTo(from, { t: 'wrong', i, v });
         for (const x of team) if (x.id !== from) sendTo(x.id, { t: 'toast', msg: p.name + ' hat einen Fehler gemacht.' });
-        if (H.mistakes[k] >= maxMistakes()) H.out[k] = true;
       }
       bcast({ t: 'progress', teams: teamsInfo() });
       checkAllOut();
@@ -519,12 +525,12 @@ function renderLobby(){
   } else {
     $('lobbyTitle').textContent = 'Spieler';
     $('playersOut').innerHTML = '<ul class="plist">' + S.players.map((p, i) =>
-      `<li><span class="dot" style="background:${PALETTE[i % PALETTE.length]}"></span>${esc(p.name)}${me(p.id)}</li>`).join('') + '</ul>';
+      `<li><span class="dot" style="background:${pal()[i % pal().length]}"></span>${esc(p.name)}${me(p.id)}</li>`).join('') + '</ul>';
   }
   const n = S.players.length;
   let msg = n < 2 ? 'Warte auf Mitspieler … (du kannst auch alleine üben)' : n + ' Spieler im Raum.';
   if (S.mode === 'duel' && n > 2) msg += ' Mit mehr als zwei Spielern spielt jeder gegen jeden.';
-  if (S.mode === 'coop') msg += ' Alle lösen zusammen ein Brett – jeder setzt Zahlen in seiner Farbe, 5 Fehler erlaubt.';
+  if (S.mode === 'coop') msg += ' Alle lösen zusammen ein Brett – jeder setzt Zahlen in seiner Farbe.';
   if (S.mode === 'team' && n >= 2 && S.players.every(p => p.team === S.players[0].team)) msg += ' Alle im selben Team – ihr löst gemeinsam.';
   status('lobbyStatus', msg);
 }
@@ -555,17 +561,17 @@ function renderBoard(){
   const counts = new Array(10).fill(0); for (const v of G.board) counts[v]++;
   $('pad').innerHTML = [1,2,3,4,5,6,7,8,9].map(n => `<button data-n="${n}" ${counts[n] >= 9 || !canPlay() ? 'disabled' : ''}>${n}<small>${9 - counts[n]}</small></button>`).join('');
   const t = myTeam();
-  $('hearts').innerHTML = t ? (t.out ? '<b>Raus – zu viele Fehler</b>' : `Fehler <b>${t.mistakes}</b> / ${maxMistakes()}`) : '';
+  $('hearts').innerHTML = t ? `Fehler <b>${t.mistakes}</b>` : '';
   $('notesBtn').setAttribute('aria-pressed', G.notesMode);
 }
 
 function renderProg(){
   if (!G) return;
   const sorted = [...G.teams].sort((a, b) => b.pct - a.pct);
-  $('prog').innerHTML = sorted.map(t => `<div class="pr ${t.key === G.key ? 'mine' : ''} ${t.out || t.left ? 'out' : ''}">
+  $('prog').innerHTML = sorted.map(t => (t.color = S.mode === 'duel' ? colorOf(t.key) : t.color, t)).map(t => `<div class="pr ${t.key === G.key ? 'mine' : ''} ${t.out || t.left ? 'out' : ''}">
     <div class="head"><span><span class="dot" style="background:${t.color}"></span> ${esc(t.label)}${t.key === G.key ? ' <span class="you">(du)</span>' : ''}</span><span>${t.pct}%</span></div>
     <div class="bar"><i style="width:${t.pct}%;background:${t.color}"></i></div>
-    <div class="sub">${S.mode !== 'duel' ? esc(t.members.join(', ') || 'niemand mehr da') + ' · ' : ''}Fehler ${t.mistakes}/${maxMistakes()}${t.out ? ' · raus' : ''}${t.left ? ' · verlassen' : ''}</div></div>`).join('');
+    <div class="sub">${S.mode !== 'duel' ? esc(t.members.join(', ') || 'niemand mehr da') + ' · ' : ''}Fehler ${t.mistakes}${t.left ? ' · verlassen' : ''}</div></div>`).join('');
 }
 
 const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -605,8 +611,8 @@ document.addEventListener('keydown', e => {
 function showEnd(m){
   const won = m.winner && m.winner === G.key;
   const coop = S.mode === 'coop';
-  $('overTitle').textContent = m.winner === null ? (coop ? 'Leider zu viele Fehler' : 'Niemand hat’s geschafft') : coop ? 'Geschafft!' : won ? (S.mode === 'team' ? 'Ihr habt gewonnen!' : 'Du hast gewonnen!') : m.label + ' gewinnt';
-  $('overText').textContent = m.winner === null ? (coop ? 'Ihr habt die Fehlergrenze erreicht. Neue Runde?' : 'Alle haben die Fehlergrenze erreicht.') : (coop ? 'Gemeinsam gelöst in ' : 'Zeit: ') + fmt(m.time) + (won && !coop ? ' – stark!' : '');
+  $('overTitle').textContent = m.winner === null ? 'Spiel beendet' : coop ? 'Geschafft!' : won ? (S.mode === 'team' ? 'Ihr habt gewonnen!' : 'Du hast gewonnen!') : m.label + ' gewinnt';
+  $('overText').textContent = m.winner === null ? 'Alle Spieler haben das Spiel verlassen.' : (coop ? 'Gemeinsam gelöst in ' : 'Zeit: ') + fmt(m.time) + (won && !coop ? ' – stark!' : '');
   $('rematchBtn').classList.toggle('hidden', !isHost);
   $('over').classList.remove('hidden');
   renderBoard();
