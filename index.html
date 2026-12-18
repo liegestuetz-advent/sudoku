@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudoku Duell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+  --bg:#ffffff;--panel:#f3f4f6;--ink:#14161a;--mute:#5b6270;--line:#14161a;--thin:#c9ced6;
+  --cell:#ffffff;--peer:#eef1f6;--same:#ffd9cf;--sel:#ffb8a6;--given:#14161a;--mine:#2f6bff;
+  --acc:#ff5a36;--bad:#e5243b;--ok:#12a150;--a:#ff5a36;--b:#2f6bff;--shadow:0 10px 30px rgba(20,22,26,.08)}
+:root[data-theme=dark]{color-scheme:dark;
+  --bg:#0f1115;--panel:#181b22;--ink:#eef0f4;--mute:#9aa3b2;--line:#eef0f4;--thin:#323846;
+  --cell:#15181e;--peer:#1d2230;--same:#4a2a22;--sel:#7a3626;--given:#eef0f4;--mine:#7ea2ff;
+  --acc:#ff6b4a;--bad:#ff4d63;--ok:#38d17a;--a:#ff6b4a;--b:#5b8cff;--shadow:0 10px 30px rgba(0,0,0,.4)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0}
+h2{font-size:24px;margin:0 0 12px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--panel)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.primary{background:var(--acc);color:#fff;font-weight:600}
+input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--thin);background:var(--cell);color:var(--ink);width:100%}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(16px,4vw,32px);border-bottom:2px solid var(--line)}
+header .logo{display:flex;align-items:center;gap:12px}
+header .logo svg{width:40px;height:40px}
+main{max-width:1240px;margin:0 auto;padding:24px clamp(16px,4vw,32px)}
+.hidden{display:none!important}
+.status{min-height:24px;color:var(--mute);margin:12px 0}
+.status.err{color:var(--bad)}
+.card{background:var(--panel);border-radius:16px;padding:20px}
+label{display:block;font-weight:600;margin:0 0 6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+/* Menü */
+#menu{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center}
+#menu .hero{aspect-ratio:1;max-width:520px;width:100%}
+#menu .forms{display:grid;gap:16px}
+#menu .row{display:flex;gap:8px}
+#menu .row input{flex:1}
+#joinCode{text-transform:uppercase;letter-spacing:.2em;font-family:"Space Grotesk",monospace}
+.lead{font-size:17px;color:var(--mute);max-width:60ch;margin:8px 0 20px}
+@media(max-width:820px){#menu{grid-template-columns:minmax(0,1fr)}#menu .hero{max-width:320px;margin:0 auto}}
+
+/* Lobby */
+#lobby{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+@media(max-width:820px){#lobby{grid-template-columns:minmax(0,1fr)}}
+.code{font-family:"Space Grotesk",monospace;font-size:clamp(40px,8vw,64px);font-weight:700;letter-spacing:.15em;line-height:1;margin:8px 0 16px;color:var(--acc)}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.team{border:2px solid var(--thin);border-radius:14px;padding:14px}
+.team h3{margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.team ul,.plist{list-style:none;margin:0 0 10px;padding:0}
+.team li,.plist li{padding:4px 0;display:flex;gap:8px;align-items:center}
+.you{font-size:13px;color:var(--mute)}
+.settings{display:grid;gap:14px;margin:16px 0}
+
+/* Spiel */
+#game{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){#game{grid-template-columns:minmax(0,1fr)}}
+#board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));aspect-ratio:1;border:3px solid var(--line);border-radius:8px;overflow:hidden;background:var(--line);gap:1px;user-select:none;touch-action:manipulation}
+.c{background:var(--cell);display:grid;place-items:center;font-family:"Space Grotesk",sans-serif;font-size:clamp(18px,4.6vw,32px);font-weight:500;cursor:pointer;position:relative;transition:background .12s}
+.c:nth-child(9n+3),.c:nth-child(9n+6){margin-right:2px}
+.c:nth-child(n+19):nth-child(-n+27),.c:nth-child(n+46):nth-child(-n+54){margin-bottom:2px}
+.c.g{color:var(--given);font-weight:700}
+.c.m{color:var(--mine)}
+.c.peer{background:var(--peer)}
+.c.same{background:var(--same)}
+.c.sel{background:var(--sel)}
+.c.bad{color:var(--bad);animation:shake .35s}
+.c.pop{animation:pop .4s}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);width:100%;height:100%;padding:2px;font-size:clamp(9px,1.6vw,13px);color:var(--mute);font-family:Inter,sans-serif}
+.notes span{display:grid;place-items:center}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@keyframes pop{50%{transform:scale(1.18)}}
+@media(prefers-reduced-motion:reduce){.c{transition:none}.c.bad,.c.pop{animation:none}}
+.side{display:grid;gap:16px}
+.topline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.timer{font-family:"Space Grotesk",monospace;font-size:40px;font-weight:700;line-height:1}
+.pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-top:14px}
+.pad button{padding:0;font-family:"Space Grotesk",sans-serif;font-size:24px;font-weight:700;min-height:54px;display:grid;place-items:center;line-height:1}
+.pad small{font-size:11px;font-weight:400;color:var(--mute);font-family:Inter,sans-serif}
+.tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#notesBtn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.prog{display:grid;gap:12px}
+.pr .head{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.pr .bar{height:14px;background:var(--bg);border-radius:7px;overflow:hidden;margin:6px 0 2px;border:1px solid var(--thin)}
+.pr .bar i{display:block;height:100%;border-radius:7px;transition:width .3s}
+.pr .sub{font-size:13px;color:var(--mute)}
+.pr.out{opacity:.5}
+.hearts{font-size:15px;color:var(--mute)}
+.hearts b{color:var(--bad)}
+.hint{font-size:13px;color:var(--mute)}
+
+/* Overlay */
+#over{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:10}
+#over .card{background:var(--bg);max-width:420px;width:100%;text-align:center;box-shadow:var(--shadow)}
+#over h2{font-size:36px;line-height:1.1}
+#over .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:20;max-width:90vw}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 2v36M26 2v36M2 14h36M2 26h36" stroke="currentColor" stroke-width="1.5"/><rect x="14" y="14" width="12" height="12" fill="var(--acc)"/></svg>
+    <h1>Sudoku Duell</h1>
+  </div>
+  <button id="themeBtn" aria-label="Dark/Light umschalten">☾ Dunkel</button>
+</header>
+
+<main>
+  <!-- Menü -->
+  <section id="menu">
+    <svg class="hero" viewBox="0 0 360 360" aria-hidden="true">
+      <rect x="4" y="4" width="352" height="352" rx="14" fill="var(--panel)" stroke="var(--line)" stroke-width="5"/>
+      <g stroke="var(--thin)" stroke-width="1.5"><path d="M43 4v352M82 4v352M161 4v352M200 4v352M278 4v352M317 4v352M4 43h352M4 82h352M4 161h352M4 200h352M4 278h352M4 317h352"/></g>
+      <g stroke="var(--line)" stroke-width="4"><path d="M121 4v352M239 4v352M4 121h352M4 239h352"/></g>
+      <rect x="4" y="4" width="117" height="117" fill="var(--a)" opacity=".22"/>
+      <rect x="239" y="239" width="117" height="117" fill="var(--b)" opacity=".22"/>
+      <g font-family="Space Grotesk, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="var(--ink)">
+        <text x="23" y="33">5</text><text x="102" y="72">3</text><text x="62" y="111">7</text>
+        <text x="180" y="33">9</text><text x="141" y="150">1</text><text x="219" y="189">6</text>
+        <text x="297" y="72">8</text><text x="337" y="150">4</text><text x="258" y="111">2</text>
+        <text x="23" y="229">2</text><text x="102" y="268">6</text><text x="180" y="307">3</text>
+        <text x="258" y="268">5</text><text x="337" y="346">7</text><text x="297" y="307">9</text>
+      </g>
+      <g font-family="Space Grotesk, sans-serif" font-size="28" font-weight="700" text-anchor="middle">
+        <text x="62" y="72" fill="var(--a)">4</text><text x="23" y="111" fill="var(--a)">8</text>
+        <text x="297" y="346" fill="var(--b)">1</text><text x="337" y="268" fill="var(--b)">8</text>
+      </g>
+    </svg>
+    <div>
+      <h1>Wer löst schneller?</h1>
+      <p class="lead">Gleiches Rätsel, gleiche Zeit. Spiel 1 gegen 1 oder in zwei Teams, die sich ein Brett teilen – direkt von Browser zu Browser, ohne Konto.</p>
+      <div class="forms">
+        <div>
+          <label for="name">Dein Name</label>
+          <input id="name" maxlength="16" autocomplete="nickname" placeholder="z. B. Julia">
+        </div>
+        <div class="card">
+          <h2>Raum erstellen</h2>
+          <button class="primary" id="createBtn">Neuen Raum öffnen</button>
+        </div>
+        <div class="card">
+          <h2>Raum beitreten</h2>
+          <div class="row">
+            <input id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="Raumcode">
+            <button class="primary" id="joinBtn">Beitreten</button>
+          </div>
+        </div>
+      </div>
+      <div class="status" id="menuStatus"></div>
+    </div>
+  </section>
+
+  <!-- Lobby -->
+  <section id="lobby" class="hidden">
+    <div class="card">
+      <h2>Raumcode</h2>
+      <div class="code" id="codeOut">-----</div>
+      <div class="tools">
+        <button id="copyCode">Code kopieren</button>
+        <button id="leaveLobby">Verlassen</button>
+      </div>
+      <p class="hint">Schick den Code an deine Mitspieler. Sie öffnen dieselbe Seite und tippen ihn unter „Raum beitreten“ ein.</p>
+      <div class="settings" id="hostSettings">
+        <div>
+          <label>Modus</label>
+          <div class="seg" id="modeSeg">
+            <button data-v="duel">1 vs 1</button>
+            <button data-v="team">Team</button>
+            <button data-v="coop">Gemeinsam</button>
+          </div>
+        </div>
+        <div>
+          <label>Schwierigkeit</label>
+          <div class="seg" id="diffSeg">
+            <button data-v="easy">Leicht</button>
+            <button data-v="medium">Mittel</button>
+            <button data-v="hard">Schwer</button>
+            <button data-v="expert">Experte</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint" id="guestInfo"></p>
+    </div>
+    <div class="card">
+      <h2 id="lobbyTitle">Spieler</h2>
+      <div id="playersOut"></div>
+      <div class="status" id="lobbyStatus"></div>
+      <button class="primary" id="startBtn">Spiel starten</button>
+    </div>
+  </section>
+
+  <!-- Spiel -->
+  <section id="game" class="hidden">
+    <div>
+      <div id="board" role="grid" aria-label="Sudoku-Feld"></div>
+      <div class="pad" id="pad"></div>
+      <div class="tools">
+        <button id="notesBtn" aria-pressed="false">✎ Notizen (N)</button>
+        <button id="eraseBtn">Notizen löschen</button>
+      </div>
+      <p class="hint">Tastatur: 1–9 setzen, Pfeiltasten bewegen, N für Notizen, Entf löscht Notizen. Falsche Zahlen zählen als Fehler – wer zu viele macht, ist raus.</p>
+    </div>
+    <div class="side">
+      <div class="card">
+        <div class="topline">
+          <div class="timer" id="timer">0:00</div>
+          <div class="hearts" id="hearts"></div>
+        </div>
+        <div class="hint" id="modeLine"></div>
+      </div>
+      <div class="card">
+        <h2>Fortschritt</h2>
+        <div class="prog" id="prog"></div>
+      </div>
+      <button id="leaveGame">Spiel verlassen</button>
+    </div>
+  </section>
+</main>
+
+<div id="over" class="hidden">
+  <div class="card">
+    <h2 id="overTitle"></h2>
+    <p id="overText"></p>
+    <div class="btns">
+      <button class="primary" id="rematchBtn">Revanche</button>
+      <button id="menuBtn">Hauptmenü</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k){try{return localStorage.getItem(k)}catch{return null}}, set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+
+/* ---------- Theme ---------- */
+const root = document.documentElement;
+function setTheme(t){ root.dataset.theme = t; $('themeBtn').textContent = t === 'dark' ? '☀ Hell' : '☾ Dunkel'; store.set('sdk-theme', t); }
+setTheme(store.get('sdk-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('themeBtn').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+
+/* ---------- Sudoku-Generator ---------- */
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ROW = i => i / 9 | 0, COL = i => i % 9, BOX = i => (ROW(i) / 3 | 0) * 3 + (COL(i) / 3 | 0);
+const PEERS = [...Array(81).keys()].map(i => [...Array(81).keys()].filter(j => j !== i && (ROW(j) === ROW(i) || COL(j) === COL(i) || BOX(j) === BOX(i))));
+function options(g, i){
+  const used = new Array(10).fill(false);
+  for (const j of PEERS[i]) used[g[j]] = true;
+  const o = []; for (let v = 1; v <= 9; v++) if (!used[v]) o.push(v); return o;
+}
+function fill(g){
+  const i = g.indexOf(0); if (i < 0) return true;
+  for (const v of shuffle(options(g, i))) { g[i] = v; if (fill(g)) return true; }
+  g[i] = 0; return false;
+}
+function countSolutions(g, limit){
+  let best = -1, bestO = null;
+  for (let i = 0; i < 81; i++) if (!g[i]) {
+    const o = options(g, i);
+    if (!o.length) return 0;
+    if (!bestO || o.length < bestO.length) { best = i; bestO = o; if (o.length === 1) break; }
+  }
+  if (best < 0) return 1;
+  let c = 0;
+  for (const v of bestO) { g[best] = v; c += countSolutions(g, limit - c); if (c >= limit) break; }
+  g[best] = 0; return c;
+}
+const CLUES = { easy: 40, medium: 32, hard: 26, expert: 22 };
+const DIFF_NAMES = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', expert: 'Experte' };
+const MODE_NAMES = { duel: '1 vs 1', team: 'Team', coop: 'Gemeinsam' };
+function generate(diff){
+  const sol = new Array(81).fill(0); fill(sol);
+  const p = sol.slice(); let filled = 81;
+  for (const i of shuffle([...Array(81).keys()])) {
+    if (filled <= CLUES[diff]) break;
+    const b = p[i]; p[i] = 0;
+    if (countSolutions(p.slice(), 2) !== 1) p[i] = b; else filled--;
+  }
+  return { puzzle: p, solution: sol };
+}
+
+/* ---------- Netzwerk (PeerJS / WebRTC) ---------- */
+const PREFIX = 'sudoku-duell-p2p-v1-';
+const MAX_PLAYERS = 8;
+const maxMistakes = () => S.mode === 'coop' ? 5 : 3;
+const TEAM_COLORS = { A: 'var(--a)', B: 'var(--b)' };
+const PALETTE = ['#ff5a36', '#2f6bff', '#12a150', '#b84dff', '#e0a100', '#00a3b4', '#ff3d8b', '#7c8596'];
+let peer = null, isHost = false, myId = null, hostConn = null, code = '';
+const conns = new Map();               // nur Host: peerId -> Verbindung
+let S = { mode: 'duel', diff: 'medium', players: [] }; // Lobby-Zustand (vom Host)
+let H = null;                          // nur Host: Lösung & Bretter
+let G = null;                          // lokale Spielansicht
+
+const keyOf = p => S.mode === 'duel' ? p.id : S.mode === 'coop' ? 'all' : p.team;
+const colorOf = id => { const i = S.players.findIndex(p => p.id === id); return PALETTE[(i < 0 ? 7 : i) % PALETTE.length]; };
+const nameOf = () => ($('name').value.trim() || 'Spieler').slice(0, 16);
+$('name').value = store.get('sdk-name') || '';
+$('name').oninput = () => store.set('sdk-name', $('name').value);
+if (/^#[A-Z0-9]{5}$/i.test(location.hash)) $('joinCode').value = location.hash.slice(1).toUpperCase();
+
+function status(id, msg, err){ const e = $(id); e.textContent = msg || ''; e.classList.toggle('err', !!err); }
+function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2600); }
+function show(id){ for (const s of ['menu', 'lobby', 'game']) $(s).classList.toggle('hidden', s !== id); }
+function needPeer(){ if (typeof Peer === 'undefined') { status('menuStatus', 'PeerJS konnte nicht geladen werden – bist du online?', true); return false; } return true; }
+
+function reset(){
+  try { peer?.destroy(); } catch {}
+  peer = null; isHost = false; hostConn = null; conns.clear(); H = null; G = null; clearInterval(tick);
+  $('over').classList.add('hidden'); show('menu');
+}
+
+function newCode(){ const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.random() * A.length | 0]; return c; }
+
+function createRoom(){
+  if (!needPeer()) return;
+  status('menuStatus', 'Raum wird geöffnet …');
+  code = newCode();
+  peer = new Peer(PREFIX + code);
+  peer.on('open', id => {
+    isHost = true; myId = id;
+    S = { mode: S.mode, diff: S.diff, players: [{ id, name: nameOf(), team: 'A' }] };
+    status('menuStatus', '');
+    pushLobby();
+  });
+  peer.on('connection', c => {
+    c.on('data', d => hostHandle(c.peer, d));
+    c.on('open', () => conns.set(c.peer, c));
+    c.on('close', () => dropPlayer(c.peer));
+    c.on('error', () => dropPlayer(c.peer));
+  });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { peer.destroy(); createRoom(); return; }
+    if (!myId) status('menuStatus', 'Fehler: ' + (e.type || e.message), true);
+    else toast('Netzwerkfehler: ' + (e.type || e.message));
+  });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+}
+
+function joinRoom(){
+  if (!needPeer()) return;
+  const c = $('joinCode').value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{5}$/.test(c)) { status('menuStatus', 'Bitte einen 5-stelligen Code eingeben.', true); return; }
+  status('menuStatus', 'Verbinde …');
+  code = c;
+  peer = new Peer();
+  peer.on('open', id => {
+    myId = id;
+    hostConn = peer.connect(PREFIX + c, { reliable: true });
+    hostConn.on('open', () => hostConn.send({ t: 'hello', name: nameOf() }));
+    hostConn.on('data', clientHandle);
+    hostConn.on('close', () => { if (peer) { reset(); status('menuStatus', 'Verbindung zum Host wurde getrennt.', true); } });
+  });
+  peer.on('error', e => {
+    const msg = e.type === 'peer-unavailable' ? 'Raum nicht gefunden. Stimmt der Code?' : 'Fehler: ' + (e.type || e.message);
+    reset(); status('menuStatus', msg, true);
+  });
+}
+
+function toHost(m){ if (isHost) hostHandle(myId, m); else hostConn?.open && hostConn.send(m); }
+function sendTo(id, m){ if (id === myId) clientHandle(m); else { const c = conns.get(id); c?.open && c.send(m); } }
+function bcast(m){ for (const p of S.players) sendTo(p.id, m); }
+
+/* ---------- Host-Logik ---------- */
+function pushLobby(){ bcast({ t: 'lobby', mode: S.mode, diff: S.diff, players: S.players, code, host: myId }); }
+
+function dropPlayer(id){
+  conns.delete(id);
+  const p = S.players.find(x => x.id === id); if (!p) return;
+  S.players = S.players.filter(x => x.id !== id);
+  bcast({ t: 'toast', msg: p.name + ' hat das Spiel verlassen.' });
+  if (H) { bcast({ t: 'progress', teams: teamsInfo() }); checkAllOut(); } else pushLobby();
+}
+
+function teamsInfo(){
+  return H.keys.map((k, ix) => {
+    const mem = S.players.filter(p => keyOf(p) === k);
+    const b = H.boards[k]; let f = 0;
+    for (let i = 0; i < 81; i++) if (!H.puzzle[i] && b[i]) f++;
+    return {
+      key: k,
+      label: S.mode === 'team' ? 'Team ' + k : S.mode === 'coop' ? 'Alle zusammen' : H.names[k],
+      color: S.mode === 'team' ? TEAM_COLORS[k] : S.mode === 'coop' ? 'var(--acc)' : PALETTE[ix % PALETTE.length],
+      members: mem.map(p => p.name),
+      pct: Math.round(f / H.empty * 100),
+      mistakes: H.mistakes[k],
+      out: !!H.out[k], left: !mem.length
+    };
+  });
+}
+
+function checkAllOut(){
+  if (!H || H.winner !== null) return;
+  const alive = H.keys.filter(k => !H.out[k] && S.players.some(p => keyOf(p) === k));
+  if (!alive.length) { H.winner = ''; bcast({ t: 'end', winner: null, time: Date.now() - H.start }); }
+}
+
+function hostHandle(from, m){
+  const p = S.players.find(x => x.id === from);
+  switch (m.t) {
+    case 'hello': {
+      const c = conns.get(from);
+      if (H) { c?.send({ t: 'reject', msg: 'Das Spiel läuft bereits. Warte auf die nächste Runde.' }); return; }
+      if (S.players.length >= MAX_PLAYERS) { c?.send({ t: 'reject', msg: 'Der Raum ist voll.' }); return; }
+      if (p) return;
+      const a = S.players.filter(x => x.team === 'A').length, b = S.players.length - a;
+      S.players.push({ id: from, name: String(m.name || 'Spieler').slice(0, 16), team: a <= b ? 'A' : 'B' });
+      pushLobby(); return;
+    }
+    case 'team': if (p && !H && (m.team === 'A' || m.team === 'B')) { p.team = m.team; pushLobby(); } return;
+    case 'settings':
+      if (from !== myId || H) return;
+      if (MODE_NAMES[m.mode]) S.mode = m.mode;
+      if (CLUES[m.diff]) S.diff = m.diff;
+      pushLobby(); return;
+    case 'start': {
+      if (from !== myId || H) return;
+      const { puzzle, solution } = generate(S.diff);
+      const keys = [...new Set(S.players.map(keyOf))].sort();
+      H = { puzzle, solution, keys, boards: {}, mistakes: {}, out: {}, names: {}, winner: null, start: Date.now(), empty: puzzle.filter(v => !v).length };
+      for (const k of keys) { H.boards[k] = puzzle.slice(); H.mistakes[k] = 0; }
+      for (const pl of S.players) if (S.mode === 'duel') H.names[pl.id] = pl.name;
+      const teams = teamsInfo();
+      for (const pl of S.players) sendTo(pl.id, { t: 'start', puzzle, key: keyOf(pl), mode: S.mode, diff: S.diff, teams });
+      return;
+    }
+    case 'move': {
+      if (!H || !p || H.winner !== null) return;
+      const k = keyOf(p), b = H.boards[k], i = m.i | 0, v = m.v | 0;
+      if (!b || H.out[k] || i < 0 || i > 80 || v < 1 || v > 9 || b[i]) return;
+      const team = S.players.filter(x => keyOf(x) === k);
+      if (H.solution[i] === v) {
+        b[i] = v;
+        for (const x of team) sendTo(x.id, { t: 'cell', i, v, by: p.name, byId: p.id });
+        if (!b.includes(0)) {
+          H.winner = k;
+          const info = teamsInfo().find(t => t.key === k);
+          bcast({ t: 'progress', teams: teamsInfo() });
+          bcast({ t: 'end', winner: k, label: info.label, time: Date.now() - H.start });
+          return;
+        }
+      } else {
+        H.mistakes[k]++;
+        sendTo(from, { t: 'wrong', i, v });
+        for (const x of team) if (x.id !== from) sendTo(x.id, { t: 'toast', msg: p.name + ' hat einen Fehler gemacht.' });
+        if (H.mistakes[k] >= maxMistakes()) H.out[k] = true;
+      }
+      bcast({ t: 'progress', teams: teamsInfo() });
+      checkAllOut();
+      return;
+    }
+    case 'rematch':
+      if (from !== myId) return;
+      H = null; pushLobby(); return;
+  }
+}
+
+/* ---------- Client-Logik ---------- */
+let tick = null;
+function clientHandle(m){
+  switch (m.t) {
+    case 'lobby':
+      S = { mode: m.mode, diff: m.diff, players: m.players }; code = m.code;
+      G = null; clearInterval(tick); $('over').classList.add('hidden');
+      status('menuStatus', ''); renderLobby(); show('lobby'); return;
+    case 'reject': reset(); status('menuStatus', m.msg, true); return;
+    case 'toast': toast(m.msg); return;
+    case 'start':
+      S.mode = m.mode;
+      G = { puzzle: m.puzzle, board: m.puzzle.slice(), notes: Array.from({ length: 81 }, () => new Set()), key: m.key,
+            teams: m.teams, by: {}, sel: 40, notesMode: false, start: Date.now(), ended: false, flash: null, pop: null };
+      $('modeLine').textContent = MODE_NAMES[m.mode] + ' · ' + DIFF_NAMES[m.diff];
+      clearInterval(tick); tick = setInterval(renderTimer, 250);
+      $('over').classList.add('hidden');
+      show('game'); renderGame(); return;
+    case 'cell':
+      if (!G) return;
+      G.board[m.i] = m.v; G.by[m.i] = m.byId; G.notes[m.i].clear();
+      for (const j of PEERS[m.i]) G.notes[j].delete(m.v);
+      G.pop = m.i; renderBoard(); return;
+    case 'wrong':
+      if (!G) return;
+      G.flash = { i: m.i, v: m.v }; renderBoard();
+      setTimeout(() => { if (G?.flash?.i === m.i) { G.flash = null; renderBoard(); } }, 800); return;
+    case 'progress': if (G) { G.teams = m.teams; renderProg(); renderBoard(); } return;
+    case 'end': if (G) { G.ended = true; clearInterval(tick); showEnd(m); } return;
+  }
+}
+
+/* ---------- Lobby-Ansicht ---------- */
+function setSeg(id, val){ for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === val); }
+function renderLobby(){
+  $('codeOut').textContent = code;
+  $('hostSettings').classList.toggle('hidden', !isHost);
+  setSeg('modeSeg', S.mode); setSeg('diffSeg', S.diff);
+  $('startBtn').classList.toggle('hidden', !isHost);
+  $('guestInfo').textContent = isHost ? '' : 'Modus: ' + MODE_NAMES[S.mode] + ' · ' + DIFF_NAMES[S.diff] + '. Der Host startet das Spiel.';
+  const me = id => id === myId ? ' <span class="you">(du)</span>' : '';
+  if (S.mode === 'team') {
+    $('lobbyTitle').textContent = 'Teams';
+    $('playersOut').innerHTML = '<div class="teams">' + ['A', 'B'].map(t => {
+      const mem = S.players.filter(p => p.team === t);
+      const mine = S.players.find(p => p.id === myId)?.team === t;
+      return `<div class="team"><h3><span class="dot" style="background:${TEAM_COLORS[t]}"></span>Team ${t}</h3>
+        <ul>${mem.map(p => `<li>${esc(p.name)}${me(p.id)}</li>`).join('') || '<li class="you">noch leer</li>'}</ul>
+        <button data-team="${t}" ${mine ? 'disabled' : ''}>${mine ? 'Dein Team' : 'Zu Team ' + t + ' wechseln'}</button></div>`;
+    }).join('') + '</div>';
+    for (const b of $('playersOut').querySelectorAll('[data-team]')) b.onclick = () => toHost({ t: 'team', team: b.dataset.team });
+  } else {
+    $('lobbyTitle').textContent = 'Spieler';
+    $('playersOut').innerHTML = '<ul class="plist">' + S.players.map((p, i) =>
+      `<li><span class="dot" style="background:${PALETTE[i % PALETTE.length]}"></span>${esc(p.name)}${me(p.id)}</li>`).join('') + '</ul>';
+  }
+  const n = S.players.length;
+  let msg = n < 2 ? 'Warte auf Mitspieler … (du kannst auch alleine üben)' : n + ' Spieler im Raum.';
+  if (S.mode === 'duel' && n > 2) msg += ' Mit mehr als zwei Spielern spielt jeder gegen jeden.';
+  if (S.mode === 'coop') msg += ' Alle lösen zusammen ein Brett – jeder setzt Zahlen in seiner Farbe, 5 Fehler erlaubt.';
+  if (S.mode === 'team' && n >= 2 && S.players.every(p => p.team === S.players[0].team)) msg += ' Alle im selben Team – ihr löst gemeinsam.';
+  status('lobbyStatus', msg);
+}
+
+/* ---------- Spiel-Ansicht ---------- */
+function myTeam(){ return G?.teams.find(t => t.key === G.key); }
+function canPlay(){ const t = myTeam(); return G && !G.ended && !(t && t.out); }
+
+function renderBoard(){
+  if (!G) return;
+  const sel = G.sel, sv = G.board[sel];
+  let html = '';
+  for (let i = 0; i < 81; i++) {
+    const v = G.board[i], cls = ['c'];
+    if (G.puzzle[i]) cls.push('g'); else if (v) cls.push('m');
+    const st = !G.puzzle[i] && v && G.by[i] && S.mode !== 'duel' ? ` style="color:${colorOf(G.by[i])}"` : '';
+    if (i === sel) cls.push('sel');
+    else if (sv && v === sv) cls.push('same');
+    else if (ROW(i) === ROW(sel) || COL(i) === COL(sel) || BOX(i) === BOX(sel)) cls.push('peer');
+    let inner = v || '';
+    if (G.flash?.i === i) { cls.push('bad'); inner = G.flash.v; }
+    else if (!v && G.notes[i].size) inner = '<div class="notes">' + [1,2,3,4,5,6,7,8,9].map(n => `<span>${G.notes[i].has(n) ? n : ''}</span>`).join('') + '</div>';
+    if (G.pop === i) cls.push('pop');
+    html += `<div class="${cls.join(' ')}"${st} data-i="${i}" role="gridcell" aria-label="Zeile ${ROW(i)+1}, Spalte ${COL(i)+1}${v ? ', ' + v : ''}">${inner}</div>`;
+  }
+  $('board').innerHTML = html;
+  G.pop = null;
+  const counts = new Array(10).fill(0); for (const v of G.board) counts[v]++;
+  $('pad').innerHTML = [1,2,3,4,5,6,7,8,9].map(n => `<button data-n="${n}" ${counts[n] >= 9 || !canPlay() ? 'disabled' : ''}>${n}<small>${9 - counts[n]}</small></button>`).join('');
+  const t = myTeam();
+  $('hearts').innerHTML = t ? (t.out ? '<b>Raus – zu viele Fehler</b>' : `Fehler <b>${t.mistakes}</b> / ${maxMistakes()}`) : '';
+  $('notesBtn').setAttribute('aria-pressed', G.notesMode);
+}
+
+function renderProg(){
+  if (!G) return;
+  const sorted = [...G.teams].sort((a, b) => b.pct - a.pct);
+  $('prog').innerHTML = sorted.map(t => `<div class="pr ${t.key === G.key ? 'mine' : ''} ${t.out || t.left ? 'out' : ''}">
+    <div class="head"><span><span class="dot" style="background:${t.color}"></span> ${esc(t.label)}${t.key === G.key ? ' <span class="you">(du)</span>' : ''}</span><span>${t.pct}%</span></div>
+    <div class="bar"><i style="width:${t.pct}%;background:${t.color}"></i></div>
+    <div class="sub">${S.mode !== 'duel' ? esc(t.members.join(', ') || 'niemand mehr da') + ' · ' : ''}Fehler ${t.mistakes}/${maxMistakes()}${t.out ? ' · raus' : ''}${t.left ? ' · verlassen' : ''}</div></div>`).join('');
+}
+
+const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function renderTimer(){ if (G) $('timer').textContent = fmt(Date.now() - G.start); }
+function renderGame(){ renderBoard(); renderProg(); renderTimer(); }
+
+function input(n){
+  if (!canPlay()) return;
+  const i = G.sel;
+  if (G.board[i]) return;
+  if (G.notesMode) { const s = G.notes[i]; s.has(n) ? s.delete(n) : s.add(n); renderBoard(); }
+  else toHost({ t: 'move', i, v: n });
+}
+
+$('board').addEventListener('pointerdown', e => {
+  const c = e.target.closest('.c'); if (!c || !G) return;
+  G.sel = +c.dataset.i; renderBoard();
+});
+$('pad').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) input(+b.dataset.n); });
+$('notesBtn').onclick = () => { if (G) { G.notesMode = !G.notesMode; renderBoard(); } };
+$('eraseBtn').onclick = () => { if (G) { G.notes[G.sel].clear(); renderBoard(); } };
+document.addEventListener('keydown', e => {
+  if (!G || $('game').classList.contains('hidden') || e.target.tagName === 'INPUT') return;
+  const k = e.key;
+  if (/^[1-9]$/.test(k)) { input(+k); e.preventDefault(); return; }
+  const mv = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[k];
+  if (mv) {
+    const r = ROW(G.sel), c = COL(G.sel);
+    if (mv === -9) G.sel = ((r + 8) % 9) * 9 + c; else if (mv === 9) G.sel = ((r + 1) % 9) * 9 + c;
+    else if (mv === -1) G.sel = r * 9 + (c + 8) % 9; else G.sel = r * 9 + (c + 1) % 9;
+    renderBoard(); e.preventDefault(); return;
+  }
+  if (k === 'n' || k === 'N') { G.notesMode = !G.notesMode; renderBoard(); }
+  if (k === 'Backspace' || k === 'Delete') { G.notes[G.sel].clear(); renderBoard(); }
+});
+
+function showEnd(m){
+  const won = m.winner && m.winner === G.key;
+  const coop = S.mode === 'coop';
+  $('overTitle').textContent = m.winner === null ? (coop ? 'Leider zu viele Fehler' : 'Niemand hat’s geschafft') : coop ? 'Geschafft!' : won ? (S.mode === 'team' ? 'Ihr habt gewonnen!' : 'Du hast gewonnen!') : m.label + ' gewinnt';
+  $('overText').textContent = m.winner === null ? (coop ? 'Ihr habt die Fehlergrenze erreicht. Neue Runde?' : 'Alle haben die Fehlergrenze erreicht.') : (coop ? 'Gemeinsam gelöst in ' : 'Zeit: ') + fmt(m.time) + (won && !coop ? ' – stark!' : '');
+  $('rematchBtn').classList.toggle('hidden', !isHost);
+  $('over').classList.remove('hidden');
+  renderBoard();
+}
+
+/* ---------- Buttons ---------- */
+$('createBtn').onclick = createRoom;
+$('joinBtn').onclick = joinRoom;
+$('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
+$('copyCode').onclick = async () => { try { await navigator.clipboard.writeText(code); toast('Code kopiert: ' + code); } catch { toast('Code: ' + code); } };
+$('leaveLobby').onclick = reset;
+$('leaveGame').onclick = reset;
+$('menuBtn').onclick = reset;
+$('rematchBtn').onclick = () => toHost({ t: 'rematch' });
+$('startBtn').onclick = () => { $('startBtn').disabled = true; setTimeout(() => { toHost({ t: 'start' }); $('startBtn').disabled = false; }, 20); };
+$('modeSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toHost({ t: 'settings', mode: b.dataset.v }); };
+$('diffSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toHost({ t: 'settings', diff: b.dataset.v }); };
+}
+</script>
+</body>
+</html>
