@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
 <title>Sudoku Duell</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -65,8 +66,6 @@ label{display:block;font-weight:600;margin:0 0 6px}
 @media(max-width:900px){#game{grid-template-columns:minmax(0,1fr)}}
 #board{display:grid;grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr));aspect-ratio:1;border:3px solid var(--line);border-radius:8px;overflow:hidden;background:var(--line);gap:1px;user-select:none;touch-action:manipulation;position:relative;isolation:isolate}
 .c{background:var(--cell);display:grid;min-height:0;line-height:1;place-items:center;font-family:"Space Grotesk",sans-serif;font-size:clamp(18px,4.6vw,32px);font-weight:500;cursor:pointer;position:relative;transition:background .12s}
-.c:nth-child(9n+3),.c:nth-child(9n+6){margin-right:2px}
-.c:nth-child(n+19):nth-child(-n+27),.c:nth-child(n+46):nth-child(-n+54){margin-bottom:2px}
 .c.g{color:var(--given);font-weight:700}
 .c.sel{box-shadow:inset 0 0 0 3px var(--acc)}
 .c.m{color:var(--mine)}
@@ -78,13 +77,15 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .notes{display:grid;min-height:0;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));width:100%;height:100%;padding:2px;font-size:clamp(9px,1.6vw,13px);color:var(--mute);font-family:Inter,sans-serif}
 .notes span{display:grid;place-items:center}
 /* Killer/Arrow: Linien liegen über dem Feldhintergrund, aber unter den Zahlen */
-.over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;fill:none;stroke:var(--mute)}
+.over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;fill:none;stroke:var(--mute)}
 .over .cage{stroke-width:1.5px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
 .over .arrow{stroke-width:.06;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 .d,.notes{position:relative;z-index:2}
-.sum{position:absolute;left:2px;top:1px;z-index:3;padding:0 2px;font:700 clamp(9px,1.7vw,13px)/1.15 Inter,sans-serif;color:var(--ink);background:inherit}
+.sum{position:absolute;left:3px;top:3px;z-index:1;padding:0 2px;font:700 clamp(9px,1.7vw,13px)/1.15 Inter,sans-serif;color:var(--ink);background:inherit}
+.over .region{stroke:var(--line);stroke-width:5px;stroke-linecap:square;vector-effect:non-scaling-stroke}
+@media(max-width:600px){.over .region{stroke-width:4px}}
 .killer .notes{padding:26% 12% 8%;font-size:clamp(7px,1.4vw,12px);line-height:1}
-.killer .d{top:.14em}
+.killer .d{top:.14em;left:.08em}
 @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 @keyframes pop{50%{transform:scale(1.18)}}
 @media(prefers-reduced-motion:reduce){.c{transition:none}.c.bad,.c.pop{animation:none}}
@@ -112,6 +113,72 @@ label{display:block;font-weight:600;margin:0 0 6px}
 #over h2{font-size:36px;line-height:1.1}
 #over .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:20;max-width:90vw}
+
+/* ---------- Handy ---------- */
+.sel .notes{color:var(--ink)}
+button,.c{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.toast{pointer-events:none}
+@media(pointer:coarse){.kbd{display:none}}
+@media(max-width:600px){
+  .kbd,#menu .hero{display:none}
+  header{padding:8px 16px}
+  header .logo{gap:8px}
+  header .logo svg{width:28px;height:28px}
+  header h1{font-size:22px}
+  main{padding:16px}
+  .card{padding:16px}
+  h2{font-size:20px;margin-bottom:8px}
+  .lead{font-size:16px;margin-bottom:16px}
+  #lobby{gap:12px;padding-bottom:72px}
+  #lobby .hint{margin:10px 0}
+  .settings{gap:10px;margin:10px 0}
+  .seg{flex-wrap:nowrap;gap:5px}
+  .seg button{flex:1 1 auto;padding:0 4px;font-size:15px}
+  #startBtn{position:fixed;left:16px;right:16px;bottom:12px;z-index:5;min-height:52px;box-shadow:var(--shadow)}
+  #startBtn:disabled{opacity:1}
+  #over h2{font-size:28px}
+}
+/* Spiel einspaltig: Uhr, Brett, Zahlen, Fortschritt. Die Hüllen lösen sich auf, damit `order` greift. */
+@media(max-width:900px),(max-height:500px){
+  #game{gap:8px}
+  #game>div,#game .side>.card:first-child{display:contents}
+  #game .topline{order:1;align-items:center}
+  #modeLine{order:2}
+  #board{order:3}
+  #pad{order:4;margin:0}
+  #game .tools{order:5;margin:0}
+  #game .tools button{flex:1}
+  #game .side>.card:nth-child(2){order:6}
+  #ruleLine{order:7}
+  #game .hint{margin:0}
+  #game>div>p.hint{order:8}
+  #leaveGame{order:9}
+  .timer{font-size:28px}
+}
+@media(max-width:600px){
+  body[data-view=game] main{padding:8px}
+  .c{font-size:clamp(18px,5.8vw,32px)}
+  .killer .c{font-size:clamp(16px,5vw,32px)}
+  .notes{font-size:clamp(9px,2.6vw,13px);padding:3px}
+  .killer .notes{font-size:clamp(8px,2.5vw,12px);padding:31% 5% 2%}
+  .pad{gap:4px}
+  #prog{gap:8px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  body[data-view=game] header{display:none}
+  body[data-view=game] main{padding:8px 16px}
+  #game{grid-template-columns:min(calc(100vh - 16px),55vw) minmax(0,1fr);column-gap:16px;gap:6px 16px;align-content:start}
+  @supports(height:1dvh){#game{grid-template-columns:min(calc(100dvh - 16px),55vw) minmax(0,1fr)}}
+  #board{grid-column:1;grid-row:1/span 8;align-self:start}
+  #game .topline,#modeLine,#pad,#game .tools,#game .side>.card,#ruleLine,#game>div>p.hint,#leaveGame{grid-column:2}
+  .pad{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .pad button{min-height:44px}
+  .c{font-size:22px}
+  .sum{font-size:9px}
+  .killer .c{font-size:19px}
+  .notes{font-size:9px}
+  .killer .notes{font-size:9px;padding:31% 5% 2%}
+}
 </style>
 </head>
 <body>
@@ -150,7 +217,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
       <div class="forms">
         <div>
           <label for="name">Dein Name</label>
-          <input id="name" maxlength="16" autocomplete="nickname" placeholder="z. B. Julia">
+          <input id="name" maxlength="16" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Julia">
         </div>
         <div class="card">
           <h2>Raum erstellen</h2>
@@ -159,7 +226,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
         <div class="card">
           <h2>Raum beitreten</h2>
           <div class="row">
-            <input id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="Raumcode">
+            <input id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Raumcode">
             <button class="primary" id="joinBtn">Beitreten</button>
           </div>
         </div>
@@ -193,6 +260,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
             <button data-v="classic">Klassisch</button>
             <button data-v="killer">Killer</button>
             <button data-v="arrow">Arrow</button>
+            <button data-v="jigsaw">Jigsaw</button>
           </div>
         </div>
         <div>
@@ -222,10 +290,10 @@ label{display:block;font-weight:600;margin:0 0 6px}
       <div id="board" role="grid" aria-label="Sudoku-Feld"></div>
       <div class="pad" id="pad"></div>
       <div class="tools">
-        <button id="notesBtn" aria-pressed="false">✎ Notizen (N)</button>
+        <button id="notesBtn" aria-pressed="false">✎ Notizen<span class="kbd"> (N)</span></button>
         <button id="eraseBtn">Notizen löschen</button>
       </div>
-      <p class="hint">Tastatur: 1–9 setzen, Pfeiltasten bewegen, N für Notizen, Entf löscht Notizen. Falsche Zahlen werden nicht gesetzt und als Fehler gezählt.</p>
+      <p class="hint"><span class="kbd">Tastatur: 1–9 setzen, Pfeiltasten bewegen, N für Notizen, Entf löscht Notizen. </span>Falsche Zahlen werden nicht gesetzt und als Fehler gezählt.</p>
     </div>
     <div class="side">
       <div class="card">
@@ -265,7 +333,7 @@ const store = {get(k){try{return localStorage.getItem(k)}catch{return null}}, se
 
 /* ---------- Theme ---------- */
 const root = document.documentElement;
-function setTheme(t){ root.dataset.theme = t; $('themeBtn').textContent = t === 'dark' ? '☀ Hell' : '☾ Dunkel'; store.set('sdk-theme', t); }
+function setTheme(t){ root.dataset.theme = t; $('themeBtn').textContent = t === 'dark' ? '☀ Hell' : '☾ Dunkel'; store.set('sdk-theme', t); document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#08090c' : '#ffffff'; }
 setTheme(store.get('sdk-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 $('themeBtn').onclick = () => {
   setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
@@ -302,24 +370,48 @@ function countSolutions(g, limit){
 const CLUES = {
   classic: { easy: 40, medium: 32, hard: 26, expert: 22 },
   killer: { easy: 30, medium: 18, hard: 8, expert: 0 },
-  arrow: { easy: 36, medium: 27, hard: 20, expert: 14 }
+  arrow: { easy: 36, medium: 27, hard: 20, expert: 14 },
+  jigsaw: { easy: 38, medium: 30, hard: 24, expert: 19 }
 };
-const VARIANT_NAMES = { classic: 'Klassisch', killer: 'Killer', arrow: 'Arrow' };
+const VARIANT_NAMES = { classic: 'Klassisch', killer: 'Killer', arrow: 'Arrow', jigsaw: 'Jigsaw' };
 const RULES = {
   classic: '',
   killer: 'Killer: Die Zahlen in jedem gestrichelten Käfig ergeben zusammen die kleine Summe. In einem Käfig kommt keine Zahl doppelt vor.',
-  arrow: 'Arrow: Die Zahlen auf dem Pfeil ergeben zusammen die Zahl im Kreis. Auf einem Pfeil dürfen Zahlen doppelt vorkommen.'
+  arrow: 'Arrow: Die Zahlen auf dem Pfeil ergeben zusammen die Zahl im Kreis. Auf einem Pfeil dürfen Zahlen doppelt vorkommen.',
+  jigsaw: 'Jigsaw: Statt der 3×3-Blöcke gibt es neun unregelmäßige Gebiete mit dicker Umrandung. In jeder Zeile, jeder Spalte und jedem Gebiet kommt jede Zahl von 1 bis 9 genau einmal vor.'
 };
 const DIFF_NAMES = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', expert: 'Experte' };
 const MODE_NAMES = { duel: '1 vs 1', team: 'Team', coop: 'Gemeinsam' };
-const UNITS = [ROW, COL, BOX].flatMap(f => [...Array(9).keys()].map(u => [...Array(81).keys()].filter(i => f(i) === u)));
+const BOXES = [...Array(81).keys()].map(BOX);   // Gebiet je Feld beim normalen Sudoku
+const unitsOf = region => [ROW, COL, i => region[i]].flatMap(f => [...Array(9).keys()].map(u => [...Array(81).keys()].filter(i => f(i) === u)));
 const BITS = Array.from({ length: 512 }, (_, m) => { let c = 0; for (; m; m &= m - 1) c++; return c; });
 const SUMS = Array.from({ length: 512 }, (_, m) => { let t = 0; for (let v = 1; v <= 9; v++) if (m >> (v - 1) & 1) t += v; return t; });
+
+const NEAR = [...Array(81).keys()].map(i => [ROW(i) > 0 && i - 9, ROW(i) < 8 && i + 9, COL(i) > 0 && i - 1, COL(i) < 8 && i + 1].filter(j => j !== false));
+
+// Verformt die 3×3-Blöcke: Nachbargebiete tauschen Felder, bleiben aber zusammenhängend und 9 Felder groß.
+function makeRegions(){
+  const reg = BOXES.slice(), pick = a => a[Math.random() * a.length | 0];
+  const connected = k => {
+    const cells = reg.flatMap((x, i) => x === k ? [i] : []), seen = new Set([cells[0]]);
+    for (const i of seen) for (const j of NEAR[i]) if (reg[j] === k) seen.add(j);
+    return seen.size === cells.length;
+  };
+  for (let swaps = 0, tries = 0; swaps < 120 && tries < 6000; tries++) {
+    const a = Math.random() * 81 | 0, A = reg[a], B = reg[pick(NEAR[a])];
+    if (A === B) continue;
+    const b = pick(reg.flatMap((x, i) => x === B && NEAR[i].some(j => j !== a && reg[j] === A) ? [i] : []));
+    if (b === undefined) continue;
+    reg[a] = B; reg[b] = A;
+    if (connected(A) && connected(B)) swaps++; else { reg[a] = A; reg[b] = B; }
+  }
+  return reg;
+}
 
 // Teilt das gelöste Feld in Käfige aus 2 bis max Feldern ohne doppelte Zahl.
 function makeCages(sol, max){
   const of = new Array(81).fill(-1), cages = [];
-  const near = i => [ROW(i) > 0 && i - 9, ROW(i) < 8 && i + 9, COL(i) > 0 && i - 1, COL(i) < 8 && i + 1].filter(j => j !== false);
+  const near = i => NEAR[i].slice();
   for (const start of shuffle([...Array(81).keys()])) {
     if (of[start] >= 0) continue;
     const cells = [start], size = 2 + (Math.random() * (max - 1) | 0); of[start] = cages.length;
@@ -362,16 +454,18 @@ function makeArrows(sol, count){
 }
 
 // Gibt es eine Lösung, in der Feld `cell` NICHT `not` ist? true / false / null (Suche zu lang)
-function hasOther(puzzle, cages, arrows, cell, not, budget){
+// Mit `out` wird in zufälliger Reihenfolge gesucht und die gefundene Lösung dort abgelegt.
+function hasOther(puzzle, cages, arrows, region, cell, not, budget, out){
+  const units = unitsOf(region);
   const g = puzzle.slice(), row = new Array(9).fill(0), col = new Array(9).fill(0), box = new Array(9).fill(0);
   const cageOf = [], arrowOf = [];
   cages.forEach(c => c.cells.forEach(i => cageOf[i] = c)); arrows.forEach(a => a.forEach(i => arrowOf[i] = a));
-  g.forEach((v, i) => { if (v) { const b = 1 << (v - 1); row[ROW(i)] |= b; col[COL(i)] |= b; box[BOX(i)] |= b; } });
+  g.forEach((v, i) => { if (v) { const b = 1 << (v - 1); row[ROW(i)] |= b; col[COL(i)] |= b; box[region[i]] |= b; } });
   const cand = new Array(81).fill(0);
   let nodes = 0;
   const range = (lo, hi) => { let m = 0; for (let v = Math.max(1, lo); v <= Math.min(9, hi); v++) m |= 1 << (v - 1); return m; };
   function candidates(i){
-    let m = 511 & ~(row[ROW(i)] | col[COL(i)] | box[BOX(i)]);
+    let m = 511 & ~(row[ROW(i)] | col[COL(i)] | box[region[i]]);
     if (i === cell) m &= ~(1 << (not - 1));
     const c = cageOf[i];
     if (c && m) {
@@ -397,17 +491,19 @@ function hasOther(puzzle, cages, arrows, cell, not, budget){
       const m = cand[i] = candidates(i); if (!m) return false;
       if (BITS[m] < size) { size = BITS[m]; best = i; mask = m; }
     }
-    if (best < 0) return true;
-    if (size > 1) for (const u of UNITS) {
+    if (best < 0) { out?.push(...g); return true; }
+    if (size > 1) for (const u of units) {
       let once = 0, twice = 0; for (const i of u) { twice |= once & cand[i]; once |= cand[i]; }
       if (once !== 511) return false;
       const single = once & ~twice;
       const hit = single && u.find(i => !g[i] && cand[i] & single);
       if (single && hit !== undefined) { mask = cand[hit] & single; if (BITS[mask] > 1) return false; best = hit; break; }
     }
-    const r = ROW(best), c = COL(best), b = BOX(best);
-    for (; mask; mask &= mask - 1) {
-      const bit = mask & -mask;
+    const r = ROW(best), c = COL(best), b = region[best];
+    while (mask) {
+      let bit = mask & -mask;
+      if (out) for (let m = mask, n = 1; m; m &= m - 1, n++) if (Math.random() * n < 1) bit = m & -m;
+      mask &= ~bit;
       g[best] = 32 - Math.clz32(bit); row[r] |= bit; col[c] |= bit; box[b] |= bit;
       const res = search();
       g[best] = 0; row[r] &= ~bit; col[c] &= ~bit; box[b] &= ~bit;
@@ -419,7 +515,11 @@ function hasOther(puzzle, cages, arrows, cell, not, budget){
 }
 
 function generateVariant(variant, diff){
-  const sol = new Array(81).fill(0); fill(sol);
+  let sol = new Array(81).fill(0), region = BOXES;
+  if (variant === 'jigsaw') {   // nicht jede Form ist lösbar, dann eine neue versuchen
+    const empty = sol; sol = [];
+    while (!sol.length) { region = makeRegions(); hasOther(empty, [], [], region, -1, 0, 400, sol); }
+  } else fill(sol);
   const cages = variant === 'killer' ? makeCages(sol, diff === 'easy' ? 3 : 4) : [];
   const arrows = variant === 'arrow' ? makeArrows(sol, 11) : [];
   const p = sol.slice(), end = performance.now() + 2500; let filled = 81;
@@ -427,9 +527,9 @@ function generateVariant(variant, diff){
   for (const i of shuffle([...Array(81).keys()])) {
     if (filled <= CLUES[variant][diff] || performance.now() > end) break;
     p[i] = 0;
-    if (hasOther(p, cages, arrows, i, sol[i], 1500) === false) filled--; else p[i] = sol[i];
+    if (hasOther(p, cages, arrows, region, i, sol[i], 1500) === false) filled--; else p[i] = sol[i];
   }
-  return { puzzle: p, solution: sol, cages, arrows };
+  return { puzzle: p, solution: sol, cages, arrows, region };
 }
 
 function generate(diff, variant){
@@ -441,11 +541,11 @@ function generate(diff, variant){
     const b = p[i]; p[i] = 0;
     if (countSolutions(p.slice(), 2) !== 1) p[i] = b; else filled--;
   }
-  return { puzzle: p, solution: sol, cages: [], arrows: [] };
+  return { puzzle: p, solution: sol, cages: [], arrows: [], region: BOXES };
 }
 
 /* ---------- Netzwerk (PeerJS / WebRTC) ---------- */
-const PREFIX = 'sudoku-duell-p2p-v2-';
+const PREFIX = 'sudoku-duell-p2p-v3-';
 const MAX_PLAYERS = 8;
 const TEAM_COLORS = { A: 'var(--a)', B: 'var(--b)' };
 const PALETTES = {
@@ -468,7 +568,19 @@ if (/^#[A-Z0-9]{5}$/i.test(location.hash)) $('joinCode').value = location.hash.s
 
 function status(id, msg, err){ const e = $(id); e.textContent = msg || ''; e.classList.toggle('err', !!err); }
 function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2600); }
-function show(id){ for (const s of ['menu', 'lobby', 'game']) $(s).classList.toggle('hidden', s !== id); }
+function show(id){ for (const s of ['menu', 'lobby', 'game']) $(s).classList.toggle('hidden', s !== id); if (document.body.dataset.view !== id) scrollTo(0, 0); document.body.dataset.view = id; keepAwake(); }
+// Bildschirm während des Spiels anlassen: Geht das Handy in den Ruhezustand, reißt die Verbindung ab.
+let wake = null;
+async function keepAwake(){
+  const want = () => document.body.dataset.view === 'game' && !document.hidden;
+  try {
+    if (!want()) { const w = wake; wake = null; await w?.release(); return; }
+    if (wake && !wake.released) return;
+    const w = await navigator.wakeLock?.request('screen');
+    if (want()) wake = w; else await w?.release();
+  } catch {}
+}
+document.addEventListener('visibilitychange', keepAwake);
 function needPeer(){ if (typeof Peer === 'undefined') { status('menuStatus', 'PeerJS konnte nicht geladen werden – bist du online?', true); return false; } return true; }
 
 function reset(){
@@ -583,13 +695,13 @@ function hostHandle(from, m){
       pushLobby(); return;
     case 'start': {
       if (from !== myId || H) return;
-      const { puzzle, solution, cages, arrows } = generate(S.diff, S.variant);
+      const { puzzle, solution, cages, arrows, region } = generate(S.diff, S.variant);
       const keys = [...new Set(S.players.map(keyOf))].sort();
       H = { puzzle, solution, keys, boards: {}, mistakes: {}, out: {}, names: {}, winner: null, start: Date.now(), empty: puzzle.filter(v => !v).length };
       for (const k of keys) { H.boards[k] = puzzle.slice(); H.mistakes[k] = 0; }
       for (const pl of S.players) if (S.mode === 'duel') H.names[pl.id] = pl.name;
       const teams = teamsInfo();
-      for (const pl of S.players) sendTo(pl.id, { t: 'start', puzzle, cages, arrows, key: keyOf(pl), mode: S.mode, variant: S.variant, diff: S.diff, teams });
+      for (const pl of S.players) sendTo(pl.id, { t: 'start', puzzle, cages, arrows, region, key: keyOf(pl), mode: S.mode, variant: S.variant, diff: S.diff, teams });
       return;
     }
     case 'move': {
@@ -634,7 +746,7 @@ function clientHandle(m){
     case 'toast': toast(m.msg); return;
     case 'start':
       S.mode = m.mode;
-      G = { variant: m.variant, cages: m.cages, arrows: m.arrows, puzzle: m.puzzle, board: m.puzzle.slice(), notes: Array.from({ length: 81 }, () => new Set()), key: m.key,
+      G = { variant: m.variant, cages: m.cages, arrows: m.arrows, region: m.region, puzzle: m.puzzle, board: m.puzzle.slice(), notes: Array.from({ length: 81 }, () => new Set()), key: m.key,
             teams: m.teams, by: {}, sel: 40, notesMode: false, start: Date.now(), ended: false, flash: null, pop: null };
       $('board').classList.toggle('killer', m.variant === 'killer');
       $('ruleLine').textContent = RULES[m.variant];
@@ -645,7 +757,7 @@ function clientHandle(m){
     case 'cell':
       if (!G) return;
       G.board[m.i] = m.v; G.by[m.i] = m.byId; G.notes[m.i].clear();
-      for (const j of [...PEERS[m.i], ...cageCells(m.i)]) G.notes[j].delete(m.v);
+      for (let j = 0; j < 81; j++) if (sees(m.i, j)) G.notes[j].delete(m.v);
       G.pop = m.i; renderBoard(); return;
     case 'wrong':
       if (!G) return;
@@ -694,10 +806,19 @@ function myTeam(){ return G?.teams.find(t => t.key === G.key); }
 function canPlay(){ const t = myTeam(); return G && !G.ended && !(t && t.out); }
 
 const cageCells = i => G.cages.find(c => c.cells.includes(i))?.cells || [];
+// Dürfen a und b nicht dieselbe Zahl haben?
+const sees = (a, b) => ROW(a) === ROW(b) || COL(a) === COL(b) || G.region[a] === G.region[b] || cageCells(a).includes(b);
 
-// Käfiglinien und Pfeile als SVG, eine Einheit = ein Feld
+// Gebietsgrenzen, Käfiglinien und Pfeile als SVG, eine Einheit = ein Feld
 function overlay(){
   const inset = .07, out = [];
+  let borders = '';
+  for (let i = 0; i < 81; i++) {
+    const r = ROW(i), c = COL(i);
+    if (c < 8 && G.region[i] !== G.region[i + 1]) borders += `M${c + 1} ${r}v1`;
+    if (r < 8 && G.region[i] !== G.region[i + 9]) borders += `M${c} ${r + 1}h1`;
+  }
+  out.push(`<path class="region" d="${borders}"/>`);
   for (const { cells } of G.cages) {
     const has = (r, c) => r >= 0 && r < 9 && c >= 0 && c < 9 && cells.includes(r * 9 + c);
     const reach = (side, corner) => side ? (corner ? inset : 0) : -inset;  // Linie bis zur nächsten Ecke führen
@@ -719,12 +840,12 @@ function overlay(){
     const line = [[pt[0][0] + R * Math.cos(w), pt[0][1] + R * Math.sin(w)], ...pt.slice(1, -1), tip];
     out.push(`<g class="arrow"><circle cx="${pt[0][0]}" cy="${pt[0][1]}" r="${R}"/><path d="M${line.map(q => q.join(' ')).join('L')}M${wing(.6)}L${tip.join(' ')}L${wing(-.6)}"/></g>`);
   }
-  return out.length ? `<svg class="over" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">${out.join('')}</svg>` : '';
+  return `<svg class="over" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">${out.join('')}</svg>`;
 }
 
 function renderBoard(){
   if (!G) return;
-  const sel = G.sel, sv = G.board[sel], selCage = cageCells(sel);
+  const sel = G.sel, sv = G.board[sel];
   const sums = {}; for (const c of G.cages) sums[c.cells[0]] = +c.sum;
   G.overlay ??= overlay();
   let html = '';
@@ -734,7 +855,7 @@ function renderBoard(){
     const st = !G.puzzle[i] && v && G.by[i] && S.mode !== 'duel' ? ` style="color:${colorOf(G.by[i])}"` : '';
     if (i === sel) cls.push('sel');
     else if (sv && v === sv) cls.push('same');
-    else if (ROW(i) === ROW(sel) || COL(i) === COL(sel) || BOX(i) === BOX(sel) || selCage.includes(i)) cls.push('peer');
+    else if (sees(sel, i)) cls.push('peer');
     let inner = v || '';
     if (G.flash?.i === i) { cls.push('bad'); inner = G.flash.v; }
     else if (!v && G.notes[i].size) inner = '<div class="notes">' + [1,2,3,4,5,6,7,8,9].map(n => `<span>${G.notes[i].has(n) ? n : ''}</span>`).join('') + '</div>';
@@ -746,7 +867,9 @@ function renderBoard(){
   $('board').innerHTML = html + G.overlay;
   G.pop = null;
   const counts = new Array(10).fill(0); for (const v of G.board) counts[v]++;
-  $('pad').innerHTML = [1,2,3,4,5,6,7,8,9].map(n => `<button data-n="${n}" ${counts[n] >= 9 || !canPlay() ? 'disabled' : ''}>${n}<small>${9 - counts[n]}</small></button>`).join('');
+  for (const b of $('pad').children) {  // Knöpfe bleiben stehen, damit kein Tippen verloren geht, wenn gerade ein Zug eintrifft
+    const n = +b.dataset.n; b.disabled = counts[n] >= 9 || !canPlay(); b.lastChild.textContent = 9 - counts[n];
+  }
   const t = myTeam();
   $('hearts').innerHTML = t ? `Fehler <b>${t.mistakes}</b>` : '';
   $('notesBtn').setAttribute('aria-pressed', G.notesMode);
@@ -777,6 +900,7 @@ $('board').addEventListener('pointerdown', e => {
   const c = e.target.closest('.c'); if (!c || !G) return;
   G.sel = +c.dataset.i; renderBoard();
 });
+$('pad').innerHTML = [1,2,3,4,5,6,7,8,9].map(n => `<button data-n="${n}">${n}<small></small></button>`).join('');
 $('pad').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) input(+b.dataset.n); });
 $('notesBtn').onclick = () => { if (G) { G.notesMode = !G.notesMode; renderBoard(); } };
 $('eraseBtn').onclick = () => { if (G) { G.notes[G.sel].clear(); renderBoard(); } };
