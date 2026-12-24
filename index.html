@@ -63,8 +63,8 @@ label{display:block;font-weight:600;margin:0 0 6px}
 /* Spiel */
 #game{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:900px){#game{grid-template-columns:minmax(0,1fr)}}
-#board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));aspect-ratio:1;border:3px solid var(--line);border-radius:8px;overflow:hidden;background:var(--line);gap:1px;user-select:none;touch-action:manipulation}
-.c{background:var(--cell);display:grid;place-items:center;font-family:"Space Grotesk",sans-serif;font-size:clamp(18px,4.6vw,32px);font-weight:500;cursor:pointer;position:relative;transition:background .12s}
+#board{display:grid;grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr));aspect-ratio:1;border:3px solid var(--line);border-radius:8px;overflow:hidden;background:var(--line);gap:1px;user-select:none;touch-action:manipulation;position:relative;isolation:isolate}
+.c{background:var(--cell);display:grid;min-height:0;line-height:1;place-items:center;font-family:"Space Grotesk",sans-serif;font-size:clamp(18px,4.6vw,32px);font-weight:500;cursor:pointer;position:relative;transition:background .12s}
 .c:nth-child(9n+3),.c:nth-child(9n+6){margin-right:2px}
 .c:nth-child(n+19):nth-child(-n+27),.c:nth-child(n+46):nth-child(-n+54){margin-bottom:2px}
 .c.g{color:var(--given);font-weight:700}
@@ -75,8 +75,16 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .c.sel{background:var(--sel)}
 .c.bad{color:var(--bad);animation:shake .35s}
 .c.pop{animation:pop .4s}
-.notes{display:grid;grid-template-columns:repeat(3,1fr);width:100%;height:100%;padding:2px;font-size:clamp(9px,1.6vw,13px);color:var(--mute);font-family:Inter,sans-serif}
+.notes{display:grid;min-height:0;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));width:100%;height:100%;padding:2px;font-size:clamp(9px,1.6vw,13px);color:var(--mute);font-family:Inter,sans-serif}
 .notes span{display:grid;place-items:center}
+/* Killer/Arrow: Linien liegen über dem Feldhintergrund, aber unter den Zahlen */
+.over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;fill:none;stroke:var(--mute)}
+.over .cage{stroke-width:1.5px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.over .arrow{stroke-width:.06;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+.d,.notes{position:relative;z-index:2}
+.sum{position:absolute;left:2px;top:1px;z-index:3;padding:0 2px;font:700 clamp(9px,1.7vw,13px)/1.15 Inter,sans-serif;color:var(--ink);background:inherit}
+.killer .notes{padding:26% 12% 8%;font-size:clamp(7px,1.4vw,12px);line-height:1}
+.killer .d{top:.14em}
 @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 @keyframes pop{50%{transform:scale(1.18)}}
 @media(prefers-reduced-motion:reduce){.c{transition:none}.c.bad,.c.pop{animation:none}}
@@ -180,6 +188,14 @@ label{display:block;font-weight:600;margin:0 0 6px}
           </div>
         </div>
         <div>
+          <label>Sudoku-Art</label>
+          <div class="seg" id="varSeg">
+            <button data-v="classic">Klassisch</button>
+            <button data-v="killer">Killer</button>
+            <button data-v="arrow">Arrow</button>
+          </div>
+        </div>
+        <div>
           <label>Schwierigkeit</label>
           <div class="seg" id="diffSeg">
             <button data-v="easy">Leicht</button>
@@ -190,6 +206,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
         </div>
       </div>
       <p class="hint" id="guestInfo"></p>
+      <p class="hint" id="lobbyRule"></p>
     </div>
     <div class="card">
       <h2 id="lobbyTitle">Spieler</h2>
@@ -217,6 +234,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
           <div class="hearts" id="hearts"></div>
         </div>
         <div class="hint" id="modeLine"></div>
+        <div class="hint" id="ruleLine"></div>
       </div>
       <div class="card">
         <h2>Fortschritt</h2>
@@ -280,22 +298,154 @@ function countSolutions(g, limit){
   for (const v of bestO) { g[best] = v; c += countSolutions(g, limit - c); if (c >= limit) break; }
   g[best] = 0; return c;
 }
-const CLUES = { easy: 40, medium: 32, hard: 26, expert: 22 };
+// Angestrebte Zahl der Vorgaben je Art. Bleibt das Rätsel damit nicht eindeutig, bleiben mehr stehen.
+const CLUES = {
+  classic: { easy: 40, medium: 32, hard: 26, expert: 22 },
+  killer: { easy: 30, medium: 18, hard: 8, expert: 0 },
+  arrow: { easy: 36, medium: 27, hard: 20, expert: 14 }
+};
+const VARIANT_NAMES = { classic: 'Klassisch', killer: 'Killer', arrow: 'Arrow' };
+const RULES = {
+  classic: '',
+  killer: 'Killer: Die Zahlen in jedem gestrichelten Käfig ergeben zusammen die kleine Summe. In einem Käfig kommt keine Zahl doppelt vor.',
+  arrow: 'Arrow: Die Zahlen auf dem Pfeil ergeben zusammen die Zahl im Kreis. Auf einem Pfeil dürfen Zahlen doppelt vorkommen.'
+};
 const DIFF_NAMES = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', expert: 'Experte' };
 const MODE_NAMES = { duel: '1 vs 1', team: 'Team', coop: 'Gemeinsam' };
-function generate(diff){
+const UNITS = [ROW, COL, BOX].flatMap(f => [...Array(9).keys()].map(u => [...Array(81).keys()].filter(i => f(i) === u)));
+const BITS = Array.from({ length: 512 }, (_, m) => { let c = 0; for (; m; m &= m - 1) c++; return c; });
+const SUMS = Array.from({ length: 512 }, (_, m) => { let t = 0; for (let v = 1; v <= 9; v++) if (m >> (v - 1) & 1) t += v; return t; });
+
+// Teilt das gelöste Feld in Käfige aus 2 bis max Feldern ohne doppelte Zahl.
+function makeCages(sol, max){
+  const of = new Array(81).fill(-1), cages = [];
+  const near = i => [ROW(i) > 0 && i - 9, ROW(i) < 8 && i + 9, COL(i) > 0 && i - 1, COL(i) < 8 && i + 1].filter(j => j !== false);
+  for (const start of shuffle([...Array(81).keys()])) {
+    if (of[start] >= 0) continue;
+    const cells = [start], size = 2 + (Math.random() * (max - 1) | 0); of[start] = cages.length;
+    while (cells.length < size) {
+      const next = shuffle(cells.flatMap(near).filter(j => of[j] < 0 && !cells.some(c => sol[c] === sol[j])))[0];
+      if (next === undefined) break;
+      cells.push(next); of[next] = cages.length;
+    }
+    if (cells.length === 1) {  // Einzelfeld möglichst an einen Nachbarkäfig hängen
+      const host = shuffle(near(start)).map(j => cages[of[j]]).find(c => c && c.length < 5 && !c.some(x => sol[x] === sol[start]));
+      if (host) { host.push(start); of[start] = cages.indexOf(host); continue; }
+    }
+    cages.push(cells);
+  }
+  return cages.map(c => ({ cells: c.sort((a, b) => a - b), sum: c.reduce((t, i) => t + sol[i], 0) }));
+}
+
+// Sucht Pfeile, die zur Lösung passen: [Kreis, Feld, Feld, ...]. Felder werden nie doppelt belegt.
+function makeArrows(sol, count){
+  const used = new Set(), diagonals = new Set(), arrows = [];
+  const near = i => { const o = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const r = ROW(i) + a, c = COL(i) + b; if ((a || b) && r >= 0 && r < 9 && c >= 0 && c < 9) o.push(r * 9 + c); } return shuffle(o); };
+  const mid = (a, b) => ROW(a) !== ROW(b) && COL(a) !== COL(b) ? (ROW(a) + ROW(b)) + ',' + (COL(a) + COL(b)) : null;
+  const walk = (path, rest) => {
+    if (rest === 0) return path.length > 2 ? path : null;
+    if (path.length > 4) return null;
+    for (const j of near(path[path.length - 1])) {
+      if (used.has(j) || path.includes(j) || sol[j] > rest || diagonals.has(mid(path[path.length - 1], j))) continue;
+      const hit = walk([...path, j], rest - sol[j]); if (hit) return hit;
+    }
+    return null;
+  };
+  for (const i of shuffle([...Array(81).keys()])) {
+    if (arrows.length >= count) break;
+    if (used.has(i) || sol[i] < 3) continue;
+    const path = walk([i], sol[i]); if (!path) continue;
+    path.forEach((c, k) => { used.add(c); if (k) { const m = mid(path[k - 1], c); if (m) diagonals.add(m); } });
+    arrows.push(path);
+  }
+  return arrows;
+}
+
+// Gibt es eine Lösung, in der Feld `cell` NICHT `not` ist? true / false / null (Suche zu lang)
+function hasOther(puzzle, cages, arrows, cell, not, budget){
+  const g = puzzle.slice(), row = new Array(9).fill(0), col = new Array(9).fill(0), box = new Array(9).fill(0);
+  const cageOf = [], arrowOf = [];
+  cages.forEach(c => c.cells.forEach(i => cageOf[i] = c)); arrows.forEach(a => a.forEach(i => arrowOf[i] = a));
+  g.forEach((v, i) => { if (v) { const b = 1 << (v - 1); row[ROW(i)] |= b; col[COL(i)] |= b; box[BOX(i)] |= b; } });
+  const cand = new Array(81).fill(0);
+  let nodes = 0;
+  const range = (lo, hi) => { let m = 0; for (let v = Math.max(1, lo); v <= Math.min(9, hi); v++) m |= 1 << (v - 1); return m; };
+  function candidates(i){
+    let m = 511 & ~(row[ROW(i)] | col[COL(i)] | box[BOX(i)]);
+    if (i === cell) m &= ~(1 << (not - 1));
+    const c = cageOf[i];
+    if (c && m) {
+      let used = 0, k = 0; for (const j of c.cells) g[j] ? used |= 1 << (g[j] - 1) : k++;
+      const rest = c.sum - SUMS[used]; let ok = 0;
+      for (let x = 1; x < 512; x++) if (BITS[x] === k && SUMS[x] === rest && !(x & used)) ok |= x;
+      m &= ok;
+    }
+    const a = arrowOf[i];
+    if (a && m) {
+      let t = 0, k = 0; for (let n = 1; n < a.length; n++) g[a[n]] ? t += g[a[n]] : k++;
+      if (i === a[0]) m &= k ? range(t + k, 9) : range(t, t);
+      else if (g[a[0]]) m &= range(g[a[0]] - t - 9 * (k - 1), g[a[0]] - t - (k - 1));
+      else m &= range(1, 9 - t - (k - 1));
+    }
+    return m;
+  }
+  function search(){
+    if (++nodes > budget) return null;
+    let best = -1, mask = 0, size = 10;
+    for (let i = 0; i < 81; i++) {
+      if (g[i]) { cand[i] = 1 << (g[i] - 1); continue; }
+      const m = cand[i] = candidates(i); if (!m) return false;
+      if (BITS[m] < size) { size = BITS[m]; best = i; mask = m; }
+    }
+    if (best < 0) return true;
+    if (size > 1) for (const u of UNITS) {
+      let once = 0, twice = 0; for (const i of u) { twice |= once & cand[i]; once |= cand[i]; }
+      if (once !== 511) return false;
+      const single = once & ~twice;
+      const hit = single && u.find(i => !g[i] && cand[i] & single);
+      if (single && hit !== undefined) { mask = cand[hit] & single; if (BITS[mask] > 1) return false; best = hit; break; }
+    }
+    const r = ROW(best), c = COL(best), b = BOX(best);
+    for (; mask; mask &= mask - 1) {
+      const bit = mask & -mask;
+      g[best] = 32 - Math.clz32(bit); row[r] |= bit; col[c] |= bit; box[b] |= bit;
+      const res = search();
+      g[best] = 0; row[r] &= ~bit; col[c] &= ~bit; box[b] &= ~bit;
+      if (res !== false) return res;
+    }
+    return false;
+  }
+  return search();
+}
+
+function generateVariant(variant, diff){
+  const sol = new Array(81).fill(0); fill(sol);
+  const cages = variant === 'killer' ? makeCages(sol, diff === 'easy' ? 3 : 4) : [];
+  const arrows = variant === 'arrow' ? makeArrows(sol, 11) : [];
+  const p = sol.slice(), end = performance.now() + 2500; let filled = 81;
+  // Zahl nur entfernen, wenn dadurch nachweislich keine zweite Lösung entsteht.
+  for (const i of shuffle([...Array(81).keys()])) {
+    if (filled <= CLUES[variant][diff] || performance.now() > end) break;
+    p[i] = 0;
+    if (hasOther(p, cages, arrows, i, sol[i], 1500) === false) filled--; else p[i] = sol[i];
+  }
+  return { puzzle: p, solution: sol, cages, arrows };
+}
+
+function generate(diff, variant){
+  if (variant !== 'classic') return generateVariant(variant, diff);
   const sol = new Array(81).fill(0); fill(sol);
   const p = sol.slice(); let filled = 81;
   for (const i of shuffle([...Array(81).keys()])) {
-    if (filled <= CLUES[diff]) break;
+    if (filled <= CLUES.classic[diff]) break;
     const b = p[i]; p[i] = 0;
     if (countSolutions(p.slice(), 2) !== 1) p[i] = b; else filled--;
   }
-  return { puzzle: p, solution: sol };
+  return { puzzle: p, solution: sol, cages: [], arrows: [] };
 }
 
 /* ---------- Netzwerk (PeerJS / WebRTC) ---------- */
-const PREFIX = 'sudoku-duell-p2p-v1-';
+const PREFIX = 'sudoku-duell-p2p-v2-';
 const MAX_PLAYERS = 8;
 const TEAM_COLORS = { A: 'var(--a)', B: 'var(--b)' };
 const PALETTES = {
@@ -305,7 +455,7 @@ const PALETTES = {
 const pal = () => PALETTES[root.dataset.theme === 'dark' ? 'dark' : 'light'];
 let peer = null, isHost = false, myId = null, hostConn = null, code = '';
 const conns = new Map();               // nur Host: peerId -> Verbindung
-let S = { mode: 'duel', diff: 'medium', players: [] }; // Lobby-Zustand (vom Host)
+let S = { mode: 'duel', variant: 'classic', diff: 'medium', players: [] }; // Lobby-Zustand (vom Host)
 let H = null;                          // nur Host: Lösung & Bretter
 let G = null;                          // lokale Spielansicht
 
@@ -336,7 +486,7 @@ function createRoom(){
   peer = new Peer(PREFIX + code);
   peer.on('open', id => {
     isHost = true; myId = id;
-    S = { mode: S.mode, diff: S.diff, players: [{ id, name: nameOf(), team: 'A' }] };
+    S = { mode: S.mode, variant: S.variant, diff: S.diff, players: [{ id, name: nameOf(), team: 'A' }] };
     status('menuStatus', '');
     pushLobby();
   });
@@ -379,7 +529,7 @@ function sendTo(id, m){ if (id === myId) clientHandle(m); else { const c = conns
 function bcast(m){ for (const p of S.players) sendTo(p.id, m); }
 
 /* ---------- Host-Logik ---------- */
-function pushLobby(){ bcast({ t: 'lobby', mode: S.mode, diff: S.diff, players: S.players, code, host: myId }); }
+function pushLobby(){ bcast({ t: 'lobby', mode: S.mode, variant: S.variant, diff: S.diff, players: S.players, code, host: myId }); }
 
 function dropPlayer(id){
   conns.delete(id);
@@ -428,17 +578,18 @@ function hostHandle(from, m){
     case 'settings':
       if (from !== myId || H) return;
       if (MODE_NAMES[m.mode]) S.mode = m.mode;
-      if (CLUES[m.diff]) S.diff = m.diff;
+      if (VARIANT_NAMES[m.variant]) S.variant = m.variant;
+      if (DIFF_NAMES[m.diff]) S.diff = m.diff;
       pushLobby(); return;
     case 'start': {
       if (from !== myId || H) return;
-      const { puzzle, solution } = generate(S.diff);
+      const { puzzle, solution, cages, arrows } = generate(S.diff, S.variant);
       const keys = [...new Set(S.players.map(keyOf))].sort();
       H = { puzzle, solution, keys, boards: {}, mistakes: {}, out: {}, names: {}, winner: null, start: Date.now(), empty: puzzle.filter(v => !v).length };
       for (const k of keys) { H.boards[k] = puzzle.slice(); H.mistakes[k] = 0; }
       for (const pl of S.players) if (S.mode === 'duel') H.names[pl.id] = pl.name;
       const teams = teamsInfo();
-      for (const pl of S.players) sendTo(pl.id, { t: 'start', puzzle, key: keyOf(pl), mode: S.mode, diff: S.diff, teams });
+      for (const pl of S.players) sendTo(pl.id, { t: 'start', puzzle, cages, arrows, key: keyOf(pl), mode: S.mode, variant: S.variant, diff: S.diff, teams });
       return;
     }
     case 'move': {
@@ -476,23 +627,25 @@ let tick = null;
 function clientHandle(m){
   switch (m.t) {
     case 'lobby':
-      S = { mode: m.mode, diff: m.diff, players: m.players }; code = m.code;
+      S = { mode: m.mode, variant: m.variant, diff: m.diff, players: m.players }; code = m.code;
       G = null; clearInterval(tick); $('over').classList.add('hidden');
       status('menuStatus', ''); renderLobby(); show('lobby'); return;
     case 'reject': reset(); status('menuStatus', m.msg, true); return;
     case 'toast': toast(m.msg); return;
     case 'start':
       S.mode = m.mode;
-      G = { puzzle: m.puzzle, board: m.puzzle.slice(), notes: Array.from({ length: 81 }, () => new Set()), key: m.key,
+      G = { variant: m.variant, cages: m.cages, arrows: m.arrows, puzzle: m.puzzle, board: m.puzzle.slice(), notes: Array.from({ length: 81 }, () => new Set()), key: m.key,
             teams: m.teams, by: {}, sel: 40, notesMode: false, start: Date.now(), ended: false, flash: null, pop: null };
-      $('modeLine').textContent = MODE_NAMES[m.mode] + ' · ' + DIFF_NAMES[m.diff];
+      $('board').classList.toggle('killer', m.variant === 'killer');
+      $('ruleLine').textContent = RULES[m.variant];
+      $('modeLine').textContent = MODE_NAMES[m.mode] + ' · ' + VARIANT_NAMES[m.variant] + ' · ' + DIFF_NAMES[m.diff];
       clearInterval(tick); tick = setInterval(renderTimer, 250);
       $('over').classList.add('hidden');
       show('game'); renderGame(); return;
     case 'cell':
       if (!G) return;
       G.board[m.i] = m.v; G.by[m.i] = m.byId; G.notes[m.i].clear();
-      for (const j of PEERS[m.i]) G.notes[j].delete(m.v);
+      for (const j of [...PEERS[m.i], ...cageCells(m.i)]) G.notes[j].delete(m.v);
       G.pop = m.i; renderBoard(); return;
     case 'wrong':
       if (!G) return;
@@ -508,9 +661,10 @@ function setSeg(id, val){ for (const b of $(id).children) b.setAttribute('aria-p
 function renderLobby(){
   $('codeOut').textContent = code;
   $('hostSettings').classList.toggle('hidden', !isHost);
-  setSeg('modeSeg', S.mode); setSeg('diffSeg', S.diff);
+  setSeg('modeSeg', S.mode); setSeg('varSeg', S.variant); setSeg('diffSeg', S.diff);
   $('startBtn').classList.toggle('hidden', !isHost);
-  $('guestInfo').textContent = isHost ? '' : 'Modus: ' + MODE_NAMES[S.mode] + ' · ' + DIFF_NAMES[S.diff] + '. Der Host startet das Spiel.';
+  $('guestInfo').textContent = isHost ? '' : 'Modus: ' + MODE_NAMES[S.mode] + ' · ' + VARIANT_NAMES[S.variant] + ' · ' + DIFF_NAMES[S.diff] + '. Der Host startet das Spiel.';
+  $('lobbyRule').textContent = RULES[S.variant];
   const me = id => id === myId ? ' <span class="you">(du)</span>' : '';
   if (S.mode === 'team') {
     $('lobbyTitle').textContent = 'Teams';
@@ -539,9 +693,40 @@ function renderLobby(){
 function myTeam(){ return G?.teams.find(t => t.key === G.key); }
 function canPlay(){ const t = myTeam(); return G && !G.ended && !(t && t.out); }
 
+const cageCells = i => G.cages.find(c => c.cells.includes(i))?.cells || [];
+
+// Käfiglinien und Pfeile als SVG, eine Einheit = ein Feld
+function overlay(){
+  const inset = .07, out = [];
+  for (const { cells } of G.cages) {
+    const has = (r, c) => r >= 0 && r < 9 && c >= 0 && c < 9 && cells.includes(r * 9 + c);
+    const reach = (side, corner) => side ? (corner ? inset : 0) : -inset;  // Linie bis zur nächsten Ecke führen
+    let d = '';
+    for (const i of cells) {
+      const r = ROW(i), c = COL(i);
+      for (const s of [-1, 1]) {
+        if (!has(r + s, c)) d += `M${c - reach(has(r, c - 1), has(r + s, c - 1))} ${r + (s < 0 ? inset : 1 - inset)}H${c + 1 + reach(has(r, c + 1), has(r + s, c + 1))}`;
+        if (!has(r, c + s)) d += `M${c + (s < 0 ? inset : 1 - inset)} ${r - reach(has(r - 1, c), has(r - 1, c + s))}V${r + 1 + reach(has(r + 1, c), has(r + 1, c + s))}`;
+      }
+    }
+    out.push(`<path class="cage" d="${d}"/>`);
+  }
+  for (const a of G.arrows) {
+    const pt = a.map(i => [COL(i) + .5, ROW(i) + .5]), R = .4, n = pt.length;
+    const w = Math.atan2(pt[1][1] - pt[0][1], pt[1][0] - pt[0][0]), e = Math.atan2(pt[n-1][1] - pt[n-2][1], pt[n-1][0] - pt[n-2][0]);
+    const tip = [pt[n-1][0] + .2 * Math.cos(e), pt[n-1][1] + .2 * Math.sin(e)];
+    const wing = t => [tip[0] - .22 * Math.cos(e + t), tip[1] - .22 * Math.sin(e + t)].join(' ');
+    const line = [[pt[0][0] + R * Math.cos(w), pt[0][1] + R * Math.sin(w)], ...pt.slice(1, -1), tip];
+    out.push(`<g class="arrow"><circle cx="${pt[0][0]}" cy="${pt[0][1]}" r="${R}"/><path d="M${line.map(q => q.join(' ')).join('L')}M${wing(.6)}L${tip.join(' ')}L${wing(-.6)}"/></g>`);
+  }
+  return out.length ? `<svg class="over" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">${out.join('')}</svg>` : '';
+}
+
 function renderBoard(){
   if (!G) return;
-  const sel = G.sel, sv = G.board[sel];
+  const sel = G.sel, sv = G.board[sel], selCage = cageCells(sel);
+  const sums = {}; for (const c of G.cages) sums[c.cells[0]] = +c.sum;
+  G.overlay ??= overlay();
   let html = '';
   for (let i = 0; i < 81; i++) {
     const v = G.board[i], cls = ['c'];
@@ -549,14 +734,16 @@ function renderBoard(){
     const st = !G.puzzle[i] && v && G.by[i] && S.mode !== 'duel' ? ` style="color:${colorOf(G.by[i])}"` : '';
     if (i === sel) cls.push('sel');
     else if (sv && v === sv) cls.push('same');
-    else if (ROW(i) === ROW(sel) || COL(i) === COL(sel) || BOX(i) === BOX(sel)) cls.push('peer');
+    else if (ROW(i) === ROW(sel) || COL(i) === COL(sel) || BOX(i) === BOX(sel) || selCage.includes(i)) cls.push('peer');
     let inner = v || '';
     if (G.flash?.i === i) { cls.push('bad'); inner = G.flash.v; }
     else if (!v && G.notes[i].size) inner = '<div class="notes">' + [1,2,3,4,5,6,7,8,9].map(n => `<span>${G.notes[i].has(n) ? n : ''}</span>`).join('') + '</div>';
+    if (!String(inner).startsWith('<')) inner = `<span class="d">${inner}</span>`;
+    if (sums[i]) inner += `<b class="sum">${sums[i]}</b>`;
     if (G.pop === i) cls.push('pop');
-    html += `<div class="${cls.join(' ')}"${st} data-i="${i}" role="gridcell" aria-label="Zeile ${ROW(i)+1}, Spalte ${COL(i)+1}${v ? ', ' + v : ''}">${inner}</div>`;
+    html += `<div class="${cls.join(' ')}"${st} data-i="${i}" role="gridcell" aria-label="Zeile ${ROW(i)+1}, Spalte ${COL(i)+1}${v ? ', ' + v : ''}${sums[i] ? ', Käfigsumme ' + sums[i] : ''}">${inner}</div>`;
   }
-  $('board').innerHTML = html;
+  $('board').innerHTML = html + G.overlay;
   G.pop = null;
   const counts = new Array(10).fill(0); for (const v of G.board) counts[v]++;
   $('pad').innerHTML = [1,2,3,4,5,6,7,8,9].map(n => `<button data-n="${n}" ${counts[n] >= 9 || !canPlay() ? 'disabled' : ''}>${n}<small>${9 - counts[n]}</small></button>`).join('');
@@ -627,7 +814,11 @@ $('leaveLobby').onclick = reset;
 $('leaveGame').onclick = reset;
 $('menuBtn').onclick = reset;
 $('rematchBtn').onclick = () => toHost({ t: 'rematch' });
-$('startBtn').onclick = () => { $('startBtn').disabled = true; setTimeout(() => { toHost({ t: 'start' }); $('startBtn').disabled = false; }, 20); };
+$('startBtn').onclick = () => {
+  const b = $('startBtn'); b.disabled = true; b.textContent = 'Rätsel wird erstellt …';
+  setTimeout(() => { try { toHost({ t: 'start' }); } finally { b.disabled = false; b.textContent = 'Spiel starten'; } }, 50);
+};
+$('varSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toHost({ t: 'settings', variant: b.dataset.v }); };
 $('modeSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toHost({ t: 'settings', mode: b.dataset.v }); };
 $('diffSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toHost({ t: 'settings', diff: b.dataset.v }); };
 }
